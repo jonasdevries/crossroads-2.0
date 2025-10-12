@@ -13,8 +13,8 @@ import db from "./db/db.js";
 dotenv.config({ path: process.env.DOTENV_CONFIG_PATH || '.env.dev' }); // 👈 laad env héél vroeg
 
 const app = express();
-app.use(express.json());
-app.use(requestLogger);           // 👈 request logging
+app.use(express.json());   // 👈 body-parser eerst
+app.use(requestLogger);    // 👈 dan morgan
 // app.use(helmet()); // app.use(compression());
 
 //
@@ -43,6 +43,7 @@ app.get("/api/health", async (req, res) => {
         res.status(500).json({ status: "error", details: err.message });
     }
 });
+
 
 app.use('/assets', assetsRoutes);
 app.use('/transactions', txRoutes);
