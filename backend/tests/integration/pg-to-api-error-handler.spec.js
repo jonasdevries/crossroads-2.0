@@ -1,6 +1,6 @@
 import express from 'express';
 import request from 'supertest';
-import {pgToApiError} from "../../../src/lib/pg-to-api-error.js";
+import {pgToApiError} from "../../src/lib/pg-to-api-error.js";
 
 function buildTestApp() {
     const app = express();

@@ -76,63 +76,75 @@ router.get('/:id', asyncHandler(async (req, res) => {
  * 📙 POST /assets
  */
 router.post('/', asyncHandler(async (req, res) => {
+    // ...bovenaan in handler:
     let { type, ticker, name, quote_ccy, mic, unique_symbol } = req.body ?? {};
 
-    // normalisatie
-    name          = (name ?? '').trim();
-    ticker        = (ticker ?? '').trim().toUpperCase() || null;
-    mic           = (mic ?? '').trim().toUpperCase() || null;
-    quote_ccy     = (quote_ccy ?? '').trim().toUpperCase();
-    unique_symbol = (unique_symbol ?? '').trim() || null;
-    type          = type ? String(type).trim() : null;
+    // normaliseer NIET vooraf; eerst raw valideren
+    const rawName  = typeof name === 'string' ? name.trim() : '';
+    const rawTicker = typeof ticker === 'string' ? ticker.trim() : '';
+    const rawMic    = typeof mic === 'string' ? mic.trim() : '';
+    const rawCcy    = typeof quote_ccy === 'string' ? quote_ccy.trim() : '';
+    const rawUsym   = typeof unique_symbol === 'string' ? unique_symbol.trim() : '';
+    const rawType   = typeof type === 'string' ? type.trim() : '';
 
     // basis checks
-    if (!name || !quote_ccy) {
-        return res.status(400).json({ error: 'Validatiefout: naam en quote_ccy zijn verplicht' });
+    if (!rawName || !rawCcy || !rawType) {
+        return res.status(400).json({ error: 'Validatiefout: naam, type en quote_ccy zijn verplicht' });
     }
-    if (!/^[A-Z]{3}$/.test(quote_ccy)) {
+    // Strikte uppercase-validatie ZONDER vooraf uppercase te doen
+    if (!/^[A-Z]{3}$/.test(rawCcy)) {
         return res.status(400).json({ error: 'Validatiefout: quote_ccy moet 3 hoofdletters zijn (bv. EUR, USD)' });
     }
-    if (mic && !/^[A-Z0-9]{4}$/.test(mic)) {
+    // overige checks
+    if (rawMic && !/^[A-Z0-9]{4}$/.test(rawMic)) {
         return res.status(400).json({ error: 'Validatiefout: mic moet 4 tekens (A-Z/0-9), bv. XNYS' });
     }
-    if (ticker && !/^[A-Z0-9.\-]{1,10}$/.test(ticker)) {
-        return res.status(400).json({ error: 'Validatiefout: ongeldige ticker (max 10 tekens, A-Z/0-9/./-)' });
+    if (rawTicker && !/^[A-Z0-9.\-]{1,10}$/.test(rawTicker)) {
+        return res.status(400).json({ error: 'Validatiefout: ongeldige ticker (max 10, A-Z/0-9/./-)' });
     }
 
-    // enum pre-validatie (DB als bron)
-    if (type) {
-        const allowed = await getEnumLabels('asset_type');
-        const match = allowed.find(v => v.toLowerCase() === type.toLowerCase());
-        if (!match) {
-            return res.status(400).json({ error: 'Validatiefout: ongeldige asset type', allowed, received: type });
-        }
-        type = match; // exact DB-label
+    // Pas NA validatie normaliseren voor opslag (duidelijk andere variabelen)
+    const allowed = await getEnumLabels('asset_type');
+    const match = allowed.find(v => v.toLowerCase() === rawType.toLowerCase());
+    if (!match) {
+        return res.status(400).json({ error: 'Validatiefout: ongeldige asset type', allowed, received: rawType });
     }
+    const dbType = match; // <-- exact enum label uit DB (lowercase)
+    const dbName   = rawName;
+    const dbTicker = rawTicker ? rawTicker.toUpperCase() : null;
+    const dbMic    = rawMic ? rawMic.toUpperCase() : null;
+    const dbCcy    = rawCcy;                  // al uppercase vanwege regex
+    const dbUsym   = rawUsym || null;
 
     try {
-        const sql = unique_symbol
+        const sql = dbUsym
             ? `
-                    INSERT INTO public.assets (type, ticker, name, quote_ccy, mic, unique_symbol)
-                    VALUES ($1::public.asset_type, $2, $3, $4, $5, $6)
-                    ON CONFLICT (unique_symbol) DO NOTHING
-                    RETURNING id, type, ticker, name, quote_ccy, mic, unique_symbol
-            `
+      INSERT INTO public.assets (type, ticker, name, quote_ccy, mic, unique_symbol)
+      VALUES ($1::public.asset_type, $2, $3, $4, $5, $6)
+      ON CONFLICT (unique_symbol) DO NOTHING
+      RETURNING id, type, ticker, name, quote_ccy, mic, unique_symbol
+    `
             : `
-                    INSERT INTO public.assets (type, ticker, name, quote_ccy, mic, unique_symbol)
-                    VALUES ($1::public.asset_type, $2, $3, $4, $5, $6)
-                    RETURNING id, type, ticker, name, quote_ccy, mic, unique_symbol
-            `;
-        const params = [type, ticker, name, quote_ccy, mic, unique_symbol];
+      INSERT INTO public.assets (type, ticker, name, quote_ccy, mic, unique_symbol)
+      VALUES ($1::public.asset_type, $2, $3, $4, $5, $6)
+      RETURNING id, type, ticker, name, quote_ccy, mic, unique_symbol
+    `;
+
+        const params = [dbType, dbTicker, dbName, dbCcy, dbMic, dbUsym];
 
         const { rows } = await db.query(sql, params);
-        if (unique_symbol && rows.length === 0) {
+        if (dbUsym && rows.length === 0) {
             return res.status(409).json({ error: 'Conflict: asset met dit unique_symbol bestaat al' });
         }
-
         const row = rows[0];
         return res.status(201).set('Location', `/assets/${row.id}`).json({ ok: true, data: row });
+
     } catch (err) {
+        // Log even tijdelijk om te zien wat er gebeurt
+        if (process.env.DEBUG_HTTP === '1') {
+            console.error('[assets:post:error]', { code: err.code, detail: err.detail, message: err.message });
+        }
+
         if (err.code === '22P02' && /asset_type/i.test(err.message || '')) {
             const allowed = await getEnumLabels('asset_type');
             return res.status(400).json({ error: 'Validatiefout: ongeldige asset type', allowed, detail: err.message });
@@ -141,10 +153,12 @@ router.post('/', asyncHandler(async (req, res) => {
             return res.status(409).json({ error: 'Conflict: asset bestaat al', detail: err.detail });
         }
         if (err.code === '23503') {
+            // FK violation (bv. onbekende valuta)
             return res.status(422).json({ error: 'FK violation', detail: err.detail });
         }
         throw err;
     }
+
 }));
 
 /**

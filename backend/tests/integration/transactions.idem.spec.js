@@ -1,6 +1,6 @@
 import request from 'supertest';
-import app, { shutdown as apiShutdown } from '../../../src/server.js';
-import {closePool, getPool} from "../../../src/db/db.js";
+import app, { shutdown as apiShutdown } from '../../src/server.js';
+import {closePool, getPool} from "../../src/db/db.js";
 
 // TODO refactor deze test: niet alleen met api werken en niet met db data
 

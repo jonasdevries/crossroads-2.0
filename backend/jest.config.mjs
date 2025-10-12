@@ -1,6 +1,7 @@
 export default {
     roots: ["<rootDir>/src", "<rootDir>/tests"],
     verbose: true,
+    silent: false,
     testEnvironment: "node",
     transform: {},
     setupFiles: ['dotenv/config'],
