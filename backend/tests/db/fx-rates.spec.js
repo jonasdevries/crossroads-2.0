@@ -1,4 +1,4 @@
-import { getPool, closePool } from '../helpers/db.js';
+import {getPool, closePool} from "../../src/db/db.js";
 
 const skipFxTests = process.env.SKIP_DB_TESTS === '1';
 const describeIfFx = skipFxTests ? describe.skip : describe;
@@ -16,6 +16,10 @@ describe('FX convert & latest (canonical, no triggers)', () => {
 
     beforeAll(async () => {
         const pool = getPool();
+
+        // forceer connectie vroeg voor duidelijke fouten
+        await pool.query('select 1');
+
         const { rows: curRows } = await pool.query(
             `select code from public.currencies where code in ('EUR','USD','CAD')`
         );

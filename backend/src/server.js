@@ -1,33 +1,56 @@
 import express from 'express';
 import dotenv from 'dotenv';
 
+import assetsRoutes from "./routes/assets.js";
+import txRoutes from "./routes/transactions.js";
+import fxRoutes from "./routes/fx.js";
+import portfolioRoutes from "./routes/portfolio.js";
+import { notFound, errorHandler } from './middleware/errors.js';
+import {requestLogger} from "./middleware/logging.js";
+import db from "./db/db.js";
 
-import devDbRoutes from './routes/dev-db.js';
-import transactions from './routes/transactions.js';
-import cashflows from './routes/cashflows.js';
-import { close as closeDb } from './lib/pool.js';
-
-// import helmet from 'helmet';    // optional
-// import cors from 'cors';        // optional
-// import compression from 'compression'; // optional
+// import helmet from 'helmet';    // optional // import compression from 'compression'; // optional
+dotenv.config({ path: process.env.DOTENV_CONFIG_PATH || '.env.dev' }); // 👈 laad env héél vroeg
 
 const app = express();
-app.use(express.json({ limit: '1mb' }));
-dotenv.config();
-// app.use(helmet());
-// app.use(cors());
-// app.use(compression());
+app.use(express.json());
+app.use(requestLogger);           // 👈 request logging
+// app.use(helmet()); // app.use(compression());
 
-const isDev = process.env.NODE_ENV !== 'production';
+//
+// 🧠 Init-DB check
+//
+(async () => {
+    try {
+        const result = await db.query("SELECT NOW()");
+        if (process.env.NODE_ENV !== "test") {
+            console.log(`✅ DB connected, server time:`, result.rows[0].now);
+        }
+    } catch (err) {
+        console.error("❌ Failed initial DB connection:", err.message);
+    }
+})();
 
-if (isDev) {
-    app.use('/dev/db', devDbRoutes);
-    console.log('🔧 Dev routes enabled at /dev/db');
-}
+//
+// 🩺 Health check
+//
+app.get("/api/health", async (req, res) => {
+    try {
+        const result = await db.query("SELECT NOW()");
+        res.json({ status: "ok", time: result.rows[0].now });
+    } catch (err) {
+        console.error("❌ Database connection error:", err);
+        res.status(500).json({ status: "error", details: err.message });
+    }
+});
 
-app.get('/api/v1/health', (req, res) => res.json({ ok: true }));
-app.use('/api/v1/transactions', transactions);
-app.use('/api/v1/cashflows', cashflows);
+app.use('/assets', assetsRoutes);
+app.use('/transactions', txRoutes);
+app.use('/fx', fxRoutes);
+app.use('/portfolio', portfolioRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
 
 // 404
 app.use((req, res) => {

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { pool } from '../db/pool.js';
+import db from "../db/db.js";
 
 const router = Router();
 
@@ -9,7 +9,7 @@ const router = Router();
  */
 router.get('/health', async (req, res) => {
     try {
-        const { rows } = await pool.query(
+        const { rows } = await db.query(
             `select now() as now,
               current_database() as db,
               version() as version,

@@ -1,6 +1,6 @@
 import request from 'supertest';
-import app, { shutdown as apiShutdown } from '../../../src/server.js';
-import { getPool, closePool } from '../../helpers/db.js';
+import app, {shutdown as apiShutdown} from '../../../src/server.js';
+import {closePool, getPool} from "../../../src/db/db.js";
 
 afterAll(async () => {
     await closePool();
@@ -14,6 +14,10 @@ describe('API idempotency — /cashflows', () => {
 
     beforeAll(async () => {
         const pool = getPool();
+
+        // forceer connectie vroeg voor duidelijke fouten
+        await pool.query('select 1');
+
         const { rows: u } = await pool.query(`select id from public.users where email='jonas@good-it.be'`);
         if (!u.length) throw new Error('User seed ontbreekt.');
         user_id = u[0].id;
