@@ -8,6 +8,7 @@
     "dev": "NODE_ENV=dev nodemon src/server.js",
     "test": "NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand",
     "test:unit": "NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/unit",
+    "test:assets": "NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/integration/assets",
     "test:db": "NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/db",
     "test:api": "NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/integration/api"
   },
