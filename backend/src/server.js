@@ -1,6 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 
+import authRoutes from "./routes/auth.js";
 import assetsRoutes from "./routes/assets.js";
 import txRoutes from "./routes/transactions.js";
 import fxRoutes from "./routes/fx.js";
@@ -45,6 +46,7 @@ app.get("/api/health", async (req, res) => {
 });
 
 
+app.use('/auth', authRoutes);
 app.use('/assets', assetsRoutes);
 app.use('/transactions', txRoutes);
 app.use('/fx', fxRoutes);

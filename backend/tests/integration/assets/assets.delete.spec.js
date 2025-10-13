@@ -1,6 +1,7 @@
 import request from 'supertest';
 import app from '../../../src/server.js';
 import db, { closePool } from '../../../src/db/db.js';
+import {requireAuth} from "../../../src/middleware/auth.js";
 
 const API = () => request(app);
 const uniq = (p='X') => `${p}-${Math.random().toString(36).slice(2,10)}`;
@@ -16,7 +17,7 @@ const createAsset = async (overrides = {}) => {
         unique_symbol,
         ...overrides,
     };
-    const res = await API().post('/assets').send(payload);
+    const res = await API().post('/assets', requireAuth()).send(payload);
     if (res.status !== 201) console.error('[createAsset failed]', res.status, res.body);
     expect(res.status).toBe(201);
     return { id: Number(res.body.data.id), unique_symbol, payload };
@@ -30,15 +31,15 @@ describe('API /assets — DELETE', () => {
 
     it('DELETE /assets/:id — 200 en daarna 404', async () => {
         const { id } = await createAsset();
-        await API().delete(`/assets/${id}`).expect(200);
-        await API().delete(`/assets/${id}`).expect(404);
+        await API().delete(`/assets/${id}`, requireAuth()).expect(200);
+        await API().delete(`/assets/${id}`, requireAuth()).expect(404);
     });
 
     it('DELETE /assets/:id — 400 bij ongeldige id', async () => {
-        await API().delete('/assets/abc').expect(400);
+        await API().delete('/assets/abc', requireAuth()).expect(400);
     });
 
     it('DELETE /assets/:id — 404 wanneer asset niet bestaat', async () => {
-        await API().delete('/assets/99999999').expect(404);
+        await API().delete('/assets/99999999', requireAuth()).expect(404);
     });
 });

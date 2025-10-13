@@ -1,6 +1,8 @@
 node_modules/
 *.log
 *.env
+*.env.dev
+*.env.test
 .DS_Store
 backend/supabase/.branches/
 backend/supabase/.temp/
