@@ -1,0 +1,14 @@
+### Create user (local env)
+POST {{SUPABASE_URL}}/auth/v1/admin/users
+Authorization: Bearer {{SUPABASE_SRK}}
+apikey: {{SUPABASE_SRK}}
+Content-Type: application/json
+
+{
+  "email": "dev.user@example.com",
+  "password": "supersecret",
+  "email_confirm": true,
+  "user_metadata": { "role": "admin" }
+}
+
+<> 2025-10-14T132515.200.json

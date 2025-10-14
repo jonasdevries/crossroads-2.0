@@ -10,6 +10,8 @@
     "test:unit": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/unit",
     "test:auth": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/integration/auth",
     "test:assets": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/integration/assets",
+    "test:assets:get": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/integration/assets/assets.get.spec.js",
+    "test:assets:post": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/integration/assets/assets.post.spec.js",
     "test:assets:delete": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/integration/assets/assets.delete.spec.js",
     "test:db": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/db",
     "test:api": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/integration/api",
