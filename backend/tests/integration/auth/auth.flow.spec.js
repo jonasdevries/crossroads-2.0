@@ -38,6 +38,7 @@ describe('Auth → JWT → beveiligde assets mutaties (end-to-end)', () => {
         expect(typeof res.body.access_token).toBe('string');
         expect(res.body.access_token.split('.').length).toBe(3); // JWT vorm
         accessToken = res.body.access_token;
+        console.log(`access_token: ${accessToken}`);
     });
 
     it('POST /assets — 401 zonder token', async () => {

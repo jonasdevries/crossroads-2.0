@@ -15,7 +15,6 @@ async function verifyJwt(token) {
             algorithms: ['HS256'],
             audience: aud,
         });
-        console.log(`payload: ${JSON.stringify(payload)}`);
         return payload; // bevat sub (user-id), email, role, ...
     }
 
@@ -27,13 +26,11 @@ async function verifyJwt(token) {
         jwks = createRemoteJWKSet(
             new URL(`https://${projectId}.supabase.co/auth/v1/.well-known/jwks.json`)
         );
-        console.log(`jwks: ${jwks}`);
     }
     const { payload } = await jwtVerify(token, jwks, {
         algorithms: ['RS256'],
         audience: aud,
     });
-    console.log(`payload: ${payload}`);
     return payload;
 }
 

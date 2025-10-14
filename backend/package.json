@@ -14,7 +14,7 @@
     "test:db": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/db",
     "test:api": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --runInBand tests/integration/api",
     "make:test-user": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test node src/scripts/create-test-user.mjs",
-    "check:token": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test node src/scripts/check-token.mjs"
+    "check:token": "cross-env NODE_ENV=test DOTENV_CONFIG_PATH=.env.test node src/scripts/check-token.mjs 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjU0MzIxL2F1dGgvdjEiLCJzdWIiOiJmY2Q1MThmMy1jN2Y1LTQyNWQtYmM3Yy04NDZkNmQxNTJkNmEiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzYwNDMyMDYzLCJpYXQiOjE3NjA0Mjg0NjMsImVtYWlsIjoidGVzdGVyQGV4YW1wbGUuY29tIiwicGhvbmUiOiIiLCJhcHBfbWV0YWRhdGEiOnsicHJvdmlkZXIiOiJlbWFpbCIsInByb3ZpZGVycyI6WyJlbWFpbCJdfSwidXNlcl9tZXRhZGF0YSI6eyJlbWFpbF92ZXJpZmllZCI6dHJ1ZX0sInJvbGUiOiJhdXRoZW50aWNhdGVkIiwiYWFsIjoiYWFsMSIsImFtciI6W3sibWV0aG9kIjoicGFzc3dvcmQiLCJ0aW1lc3RhbXAiOjE3NjA0Mjg0NjN9XSwic2Vzc2lvbl9pZCI6IjUwZTY5MTUwLTY0Y2QtNDY2Zi1iMDExLTY5YjI5YWQxNTBmOSIsImlzX2Fub255bW91cyI6ZmFsc2V9.fKwdASXJRwkA2zVNGMW2sQPIP93caCB1qzE3B4Rl4N4'"
   },
   "keywords": [],
   "author": "",
