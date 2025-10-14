@@ -1,0 +1,8 @@
+### Login (password grant)
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "dev.user@example.com",
+  "password": "supersecret"
+}

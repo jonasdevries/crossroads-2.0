@@ -47,7 +47,7 @@ app.get("/api/health", async (req, res) => {
 
 
 app.use('/auth', authRoutes);
-app.use('/assets', assetsRoutes);
+app.use('/api/assets', assetsRoutes);
 app.use('/transactions', txRoutes);
 app.use('/fx', fxRoutes);
 app.use('/portfolio', portfolioRoutes);
