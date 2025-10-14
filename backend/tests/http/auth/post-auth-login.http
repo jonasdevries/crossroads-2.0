@@ -1,0 +1,9 @@
+### GET request to example server
+POST http://localhost:5173/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{TEST_USER_EMAIL}}",
+  "password": "{{TEST_USER_PASSWORD}}"
+}
+

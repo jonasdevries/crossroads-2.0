@@ -1,0 +1,4 @@
+### get assets (local)
+GET {{BASE_URL}}/assets/1
+Accept: application/json
+Authorization: Bearer {{ACCESS_TOKEN}}

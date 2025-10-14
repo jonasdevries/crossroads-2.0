@@ -6,9 +6,11 @@ import React, { useEffect, useMemo, useState } from "react";
 // - Doel: snelle smoke-test van je API en JWT-flows
 
 // 💡 Verwachte endpoints (pas aan indien nodig):
-//   GET /portfolio/summary
-//   GET /assets
-//   GET /auth/me  (optioneel, om JWT te checken)
+//   POST /auth/login     → { access_token }
+//   POST /auth/register  → { id, email, ... } (proxy naar Supabase Admin via server)
+//   GET  /auth/me        → huidig profiel (optioneel)
+//   GET  /portfolio/summary
+//   GET  /assets
 
 // 🔐 JWT-strategie: we lezen je token uit localStorage (key: CR_JWT)
 //   of uit de invoervelden hieronder. Je kunt ook Supabase gebruiken; dit is enkel een simpele fetch-wrapper.
@@ -53,6 +55,24 @@ export default function App() {
     const [apiUrl, setApiUrl] = useState(() => localStorage.getItem("CR_API_URL") || (import.meta.env && import.meta.env.VITE_API_URL) || "http://localhost:3000");
     const [jwt, setJwt] = useState(() => localStorage.getItem("CR_JWT") || "");
 
+    // 🔐 Login velden
+    const [email, setEmail] = useState("dev.user@example.com");
+    const [password, setPassword] = useState("supersecret");
+    const [loginLoading, setLoginLoading] = useState(false);
+    const [loginErr, setLoginErr] = useState(null);
+    const [loginOk, setLoginOk] = useState(null);
+
+    // 🆕 Register velden (server-proxy naar Supabase Admin)
+    const [registerPath, setRegisterPath] = useState("/auth/register");
+    const [regEmail, setRegEmail] = useState("dev.user@example.com");
+    const [regPassword, setRegPassword] = useState("supersecret");
+    const [regRole, setRegRole] = useState("admin");
+    const [regConfirm, setRegConfirm] = useState(true);
+    const [regLoading, setRegLoading] = useState(false);
+    const [regErr, setRegErr] = useState(null);
+    const [regOk, setRegOk] = useState(null);
+    const [regResp, setRegResp] = useState(null);
+
     const [me, setMe] = useState(null);
     const [summary, setSummary] = useState(null);
     const [assets, setAssets] = useState([]);
@@ -69,6 +89,56 @@ export default function App() {
 
     const connected = useMemo(() => Boolean(apiUrl), [apiUrl]);
 
+    async function handleLogin(e) {
+        e?.preventDefault?.();
+        setLoginErr(null);
+        setLoginOk(null);
+        setLoginLoading(true);
+        try {
+            const res = await apiFetch("/api/auth/login", {
+                method: "POST",
+                body: JSON.stringify({ email, password }),
+            });
+            console.log(JSON.stringify(res, null, 2));
+            const token = res?.access_token || res?.accessToken || res?.token;
+            if (!token) throw new Error("Geen access_token in response");
+            setJwt(token);
+            localStorage.setItem("CR_JWT", token);
+            setLoginOk("Ingelogd. Token is opgeslagen als CR_JWT.");
+        } catch (e) {
+            setLoginErr(e.message);
+        } finally {
+            setLoginLoading(false);
+        }
+    }
+
+    async function handleRegister(e) {
+        e?.preventDefault?.();
+        setRegErr(null);
+        setRegOk(null);
+        setRegResp(null);
+        setRegLoading(true);
+        try {
+            const payload = {
+                email: regEmail,
+                password: regPassword,
+                email_confirm: !!regConfirm,
+                user_metadata: { role: regRole },
+            };
+            const res = await apiFetch(registerPath, {
+                method: "POST",
+                body: JSON.stringify(payload),
+                // ⚠️ Geen Authorization header nodig; server gebruikt SRK intern
+            });
+            setRegResp(res);
+            setRegOk("Gebruiker aangemaakt via server-proxy.");
+        } catch (e) {
+            setRegErr(e.message);
+        } finally {
+            setRegLoading(false);
+        }
+    }
+
     async function handleProbe() {
         setErr(null);
         setLoading(true);
@@ -81,10 +151,10 @@ export default function App() {
                 setMe(null); // endpoint optioneel — negeren bij 404
             }
 
-            // const s = await apiFetch("/api/portfolio/summary");
-            // setSummary(s);
+            const s = await apiFetch("/portfolio/summary");
+            setSummary(s);
 
-            const a = await apiFetch("/api/assets");
+            const a = await apiFetch("/assets");
             setAssets(Array.isArray(a) ? a : (a && a.items) || []);
         } catch (e) {
             setErr(e.message);
@@ -103,6 +173,7 @@ export default function App() {
             </header>
 
             <main className="max-w-6xl mx-auto p-4 grid gap-4">
+                {/* 🔧 Connectie instellingen */}
                 <Card title="Connectie instellingen" footer={
                     <div className="flex gap-2">
                         <button onClick={handleProbe} className="px-3 py-1.5 rounded-xl border border-gray-300 hover:bg-gray-100 disabled:opacity-50">
@@ -142,6 +213,118 @@ export default function App() {
                     <div className="text-xs text-gray-500">Tip: zet VITE_API_URL in .env.local, bv. <code>VITE_API_URL=http://localhost:3000</code></div>
                 </Card>
 
+                {/* 🆕 Register (server-proxy) */}
+                <Card title="/auth/register (server-proxy naar Supabase Admin)">
+                    <form onSubmit={handleRegister} className="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <Field>
+                                <Label>Endpoint pad</Label>
+                                <input
+                                    value={registerPath}
+                                    onChange={(e) => setRegisterPath(e.target.value)}
+                                    className="w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                <p className="text-xs text-gray-500">Standaard: /auth/register (server gebruikt SRK; client nooit!)</p>
+                            </Field>
+                        </div>
+                        <div />
+                        <div>
+                            <Field>
+                                <Label>Email</Label>
+                                <input
+                                    type="email"
+                                    value={regEmail}
+                                    onChange={(e) => setRegEmail(e.target.value)}
+                                    className="w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                            </Field>
+                        </div>
+                        <div>
+                            <Field>
+                                <Label>Wachtwoord</Label>
+                                <input
+                                    type="password"
+                                    value={regPassword}
+                                    onChange={(e) => setRegPassword(e.target.value)}
+                                    className="w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                            </Field>
+                        </div>
+                        <div>
+                            <Field>
+                                <Label>Role (user_metadata.role)</Label>
+                                <input
+                                    value={regRole}
+                                    onChange={(e) => setRegRole(e.target.value)}
+                                    className="w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                            </Field>
+                        </div>
+                        <div>
+                            <Field>
+                                <Label>Email direct bevestigen?</Label>
+                                <div className="flex items-center gap-2">
+                                    <input id="regConfirm" type="checkbox" checked={regConfirm} onChange={(e) => setRegConfirm(e.target.checked)} />
+                                    <label htmlFor="regConfirm" className="text-sm text-gray-700">email_confirm</label>
+                                </div>
+                            </Field>
+                        </div>
+                        <div className="md:col-span-2 flex items-center gap-2">
+                            <button type="submit" disabled={regLoading} className="px-3 py-1.5 rounded-xl border border-gray-300 hover:bg-gray-100 disabled:opacity-50">
+                                {regLoading ? "Aanmaken…" : "Maak gebruiker"}
+                            </button>
+                            {regErr ? <span className="text-red-600 text-sm">{regErr}</span> : null}
+                            {regOk ? <span className="text-green-700 text-sm">{regOk}</span> : null}
+                        </div>
+                    </form>
+                    {regResp ? (
+                        <pre className="mt-3 text-xs bg-gray-50 rounded-lg p-3 overflow-auto">{JSON.stringify(regResp, null, 2)}</pre>
+                    ) : null}
+                    <p className="mt-3 text-xs text-gray-500">
+                        Server verwacht payload zoals:
+                        <code>{` { "email":"…","password":"…","email_confirm":true, "user_metadata":{ "role":"admin" } } `}</code>
+                    </p>
+                </Card>
+
+                {/* 🔐 Login */}
+                <Card title="/auth/login">
+                    <form onSubmit={handleLogin} className="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <Field>
+                                <Label>Email</Label>
+                                <input
+                                    type="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    className="w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                            </Field>
+                        </div>
+                        <div>
+                            <Field>
+                                <Label>Wachtwoord</Label>
+                                <input
+                                    type="password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    className="w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                            </Field>
+                        </div>
+                        <div className="md:col-span-2 flex items-center gap-2">
+                            <button type="submit" disabled={loginLoading} className="px-3 py-1.5 rounded-xl border border-gray-300 hover:bg-gray-100 disabled:opacity-50">
+                                {loginLoading ? "Inloggen…" : "Login"}
+                            </button>
+                            {loginErr ? <span className="text-red-600 text-sm">{loginErr}</span> : null}
+                            {loginOk ? <span className="text-green-700 text-sm">{loginOk}</span> : null}
+                        </div>
+                    </form>
+                    <p className="mt-3 text-xs text-gray-500">
+                        Verwacht response: <code>{`{ "access_token": "…" }`}</code>. Bij succes wordt deze opgeslagen als <code>CR_JWT</code>.
+                    </p>
+                </Card>
+
+                {/* 📄 Me & Summary */}
                 <div className="grid md:grid-cols-2 gap-4">
                     <Card title="/auth/me (optioneel)">
                         {me ? (
@@ -160,6 +343,7 @@ export default function App() {
                     </Card>
                 </div>
 
+                {/* 📊 Assets */}
                 <Card title="/assets">
                     {assets && assets.length ? (
                         <div className="overflow-x-auto">

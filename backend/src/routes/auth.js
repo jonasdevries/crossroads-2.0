@@ -12,19 +12,24 @@ router.post('/login', async (req, res) => {
     const email = String(req.body?.email || '').trim();
     const password = String(req.body?.password || '');
 
+    console.log(email, password);
+
     if (!email || !password) {
         return res.status(400).json({ error: 'email and password are required' });
     }
 
     try {
         const { data, error } = await supa.auth.signInWithPassword({ email, password });
+        console.log(data);
         if (error) {
+            console.log(error);
             // Uniforme fout (niet prijsgeven of email bestaat)
             return res.status(401).json({ error: 'invalid_credentials' });
         }
         // data: { session, user }
         const { session, user } = data;
         if (!session?.access_token) {
+            console.log(session);
             return res.status(500).json({ error: 'no_token' });
         }
 
