@@ -3,14 +3,14 @@ import { asyncHandler } from '../lib/asyncHandler.js';
 import { getEnumLabels } from '../db/enums.js';`
 import { requireAuth } from '../middleware/auth.js';`
 import db from '../db/db.js';
-import {requireAuth} from "../middleware/auth.js";
+import {previousRequireAuth} from "../middleware/auth.js";
 
 const router = express.Router();
 
 /**
  * 📘 GET /assets?search=&ticker=&type=&limit=20&offset=0
  */
-router.get('/', requireAuth(), asyncHandler(async (req, res) => {
+router.get('/', previousRequireAuth, asyncHandler(async (req, res) => {
     const search = (req.query.search ?? '').toString().trim();
     const ticker = (req.query.ticker ?? '').toString().trim().toUpperCase();
     const typeQ  = (req.query.type   ?? '').toString().trim();
@@ -77,7 +77,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
 /**
  * 📙 POST /assets
  */
-router.post('/', requireAuth(), asyncHandler(async (req, res) => {
+router.post('/', previousRequireAuth, asyncHandler(async (req, res) => {
     // ...bovenaan in handler:
     let { type, ticker, name, quote_ccy, mic, unique_symbol } = req.body ?? {};
 
@@ -166,7 +166,7 @@ router.post('/', requireAuth(), asyncHandler(async (req, res) => {
 /**
  * 📕 DELETE /assets/:id
  */
-router.delete('/:id', requireAuth(), asyncHandler(async (req, res) => {
+router.delete('/:id', previousRequireAuth, asyncHandler(async (req, res) => {
     const { id } = req.params;
     if (!/^\d+$/.test(id)) {
         return res.status(400).json({ error: `Validatiefout: ongeldige asset id ${id}` });

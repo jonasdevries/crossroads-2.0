@@ -1,9 +1,17 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import dotenv from "dotenv";
 
+import { createClient } from '@supabase/supabase-js';
+// TODO: TS?: import type { Request, Response, NextFunction } from 'express';
+
 let jwks = null;
 
 dotenv.config({ path: process.env.DOTENV_CONFIG_PATH || '.env.dev' }); // 👈 laad env héél vroeg
+
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY, {
+    auth: { persistSession: false },
+});
+
 
 async function verifyJwt(token) {
     const aud = process.env.SUPABASE_JWT_AUD || 'authenticated';
@@ -34,7 +42,7 @@ async function verifyJwt(token) {
     return payload;
 }
 
-export function requireAuth() {
+export function previousRequireAuth() {
     return async (req, res, next) => {
         try {
             const h = req.headers.authorization || '';
@@ -47,3 +55,17 @@ export function requireAuth() {
         }
     };
 }
+
+export async function requireAuth(req, res, next) {
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
+    if (!token) return res.status(401).json({ error: 'Missing Authorization header' });
+
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data?.user) return res.status(401).json({ error: 'Invalid or expired token' });
+
+    // @ts-expect-error - voeg custom type toe indien gewenst
+    req.user = data.user;
+    next();
+}
+

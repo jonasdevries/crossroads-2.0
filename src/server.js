@@ -9,6 +9,7 @@ import portfolioRoutes from "./routes/portfolio.js";
 import { notFound, errorHandler } from './middleware/errors.js';
 import {requestLogger} from "./middleware/logging.js";
 import db from "./db/db.js";
+import {requireAuth} from "./middleware/auth.js";
 
 // import helmet from 'helmet';    // optional // import compression from 'compression'; // optional
 dotenv.config({ path: process.env.DOTENV_CONFIG_PATH || '.env.dev' }); // 👈 laad env héél vroeg
@@ -45,8 +46,13 @@ app.get("/api/health", async (req, res) => {
     }
 });
 
+app.get('/api/secure/profile', requireAuth, (req, res) => {
+    // @ts-expect-error
+    const user = req.user;
+    res.json({ ok: true, user });
+});
 
-app.use('/api/auth', authRoutes);
+// todo:cleanup auth app.use('/api/auth', authRoutes);
 app.use('/api/assets', assetsRoutes);
 app.use('/transactions', txRoutes);
 app.use('/fx', fxRoutes);

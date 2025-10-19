@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "backend/supabase/migrations/**"
-      - "backend/supabase/seeds/**"
-      - "backend/supabase/config.toml"
+      - "../../supabase/migrations/**"
+      - "../../supabase/seeds/**"
+      - "../../supabase/config.toml"
 
 jobs:
   db:

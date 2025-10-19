@@ -1,0 +1,5 @@
+### Get registered users
+GET {{SUPABASE_URL}}/auth/v1/admin/users?page=1&per_page=50
+Authorization: Bearer {{SUPABASE_SERVICE_ROLE_KEY}}
+apikey: {{SUPABASE_SERVICE_ROLE_KEY}}
+Content-Type: application/json
