@@ -54,7 +54,7 @@ app.get('/api/secure/profile', requireAuth, (req, res) => {
 
 // todo:cleanup auth app.use('/api/auth', authRoutes);
 app.use('/api/assets', assetsRoutes);
-app.use('/transactions', txRoutes);
+app.use('/api/transactions', txRoutes);
 app.use('/fx', fxRoutes);
 app.use('/portfolio', portfolioRoutes);
 
